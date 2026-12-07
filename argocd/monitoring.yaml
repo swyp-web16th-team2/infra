@@ -1,0 +1,22 @@
+# Argo CD가 이 저장소의 apps/monitoring 폴더를 보고 k3s에 맞춰 준다.
+# 클러스터에는 한 번만 적용한다: sudo k3s kubectl apply -f argocd/monitoring.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: monitoring
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/swyp-web16th-team2/infra.git
+    targetRevision: main
+    path: apps/monitoring
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
