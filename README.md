@@ -7,7 +7,9 @@
 | 경로 | 내용 |
 |---|---|
 | `apps/backend/` | 백엔드 서버 배포 설정(Deployment, Service, Ingress)과 캐시용 Redis(`redis.yaml`). 네임스페이스는 `backend` |
+| `apps/monitoring/` | 로그 조회용 Loki, Promtail, Grafana 배포 설정. 네임스페이스는 `monitoring` |
 | `argocd/backend.yaml` | Argo CD에게 `apps/backend`를 보라고 알리는 설정. 클러스터에 한 번만 적용 |
+| `argocd/monitoring.yaml` | Argo CD에게 `apps/monitoring`을 보라고 알리는 설정. 클러스터에 한 번만 적용 |
 
 ## 외부 접속
 
@@ -21,8 +23,30 @@
 인증서는 비밀 정보라 이 레포에 두지 않고 **홈서버에서** 관리합니다.
 - `acme.sh`가 DuckDNS DNS 확인 방식으로 Let's Encrypt 인증서를 받습니다. 포트를 쓰지 않습니다.
 - systemd 타이머 `home-server-cert-renew`가 매일 확인하고, 만료 30일 전에 갱신합니다.
-- 갱신되면 `/usr/local/sbin/sync-backend-tls-secret`이 인증서를 `backend` 네임스페이스의 `backend-tls` 시크릿으로 넣고, Ingress가 그것을 씁니다.
+- 갱신되면 `/usr/local/sbin/sync-backend-tls-secret`이 인증서를 `backend` 네임스페이스의 `backend-tls` 시크릿과 `monitoring` 네임스페이스의 `monitoring-tls` 시크릿으로 넣고, 각 Ingress가 그것을 씁니다.
 - 수동 갱신: 홈서버에서 `sudo CERT_RENEW_FORCE=1 /usr/local/sbin/renew-duckdns-cert`.
+
+## 로그 모니터링 (Grafana + Loki)
+
+- 접속 주소: `https://swyp16th.duckdns.org/grafana` (회원가입·익명 접속 비활성, 로그인 필수)
+- 수집 대상: `backend`, `argocd`, `kube-system`(Traefik 컨트롤러/오류 로그) 파드 로그를 Promtail이 수집해 Loki(`local-path` 10Gi PVC, 14일 보관)에 저장합니다.
+  - Promtail(`grafana/promtail:3.6.11`)은 `NetworkPolicy`로 보호되는 내부 통신에만 쓰이며, 추후 교체 시 Grafana Alloy로 전환할 수 있습니다.
+  - ConfigMap(`loki-config`, `promtail-config`, `grafana-provisioning`)을 수정한 뒤에는 파드가 자동 재시작되지 않으므로 `sudo k3s kubectl -n monitoring rollout restart deploy/loki deploy/grafana ds/promtail`을 실행해야 반영됩니다.
+- **관리자 시크릿(`grafana-admin`, 홈서버에서 직접 생성)**: 비밀이라 이 레포에 두지 않습니다. 시크릿이 없으면 Grafana 파드는 기동되지 않습니다. 최초 기동 후 비밀번호를 바꿀 때는 시크릿 수정만으로 DB가 바뀌지 않으므로 파드 안에서 `grafana cli admin reset-admin-password` 또는 Grafana UI에서 변경하세요.
+  ```bash
+  # 홈서버에서(bash). 비밀번호는 명령 인자가 아니라 파일 디스크립터로 넘겨 프로세스 목록에 남지 않게 합니다.
+  set -euo pipefail
+  K="sudo k3s kubectl -n monitoring"
+  read -r -p "Grafana Admin User [admin]: " G_USER
+  G_USER=${G_USER:-admin}
+  read -rs -p "Grafana Admin Password: " G_PASS; echo
+  $K create secret generic grafana-admin \
+    --from-file=ADMIN_USER=<(printf %s "$G_USER") \
+    --from-file=ADMIN_PASSWORD=<(printf %s "$G_PASS") \
+    --dry-run=client -o yaml | $K apply --server-side --force-conflicts --field-manager=grafana-admin-secret -f -
+  unset G_USER G_PASS
+  $K rollout restart deploy/grafana
+  ```
 
 ## DB·Redis 연결
 
