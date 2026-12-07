@@ -18,6 +18,19 @@
 - **https만 열려 있습니다.** 공유기에서 80 포트는 열지 않았으므로 `http://` 주소는 밖에서 접속되지 않습니다. 의도한 상태입니다.
 - 도메인은 DuckDNS(`swyp16th.duckdns.org`)로, 홈서버의 공인 IP를 가리킵니다.
 - k3s는 Traefik과 servicelb(80·443을 노드에 연결)를 켠 상태로 돌아야 합니다. k3s를 다시 설치할 때 `--disable=traefik`, `--disable=servicelb`를 넣지 마세요.
+- **실제 클라이언트 IP 보존(`externalTrafficPolicy: Local`, 이 레포 밖 홈서버 설정)**: 기본 k3s `traefik` Service는 `externalTrafficPolicy: Cluster`로 동작해 `svclb` SNAT 과정에서 모든 외부 IP가 사설 대역(`10.42.x.x`)으로 바뀌어 백엔드 레이트 리밋이 전체 합산으로 걸릴 수 있습니다. 홈서버 재설치 시 `/var/lib/rancher/k3s/server/manifests/traefik-config.yaml`에 아래 `HelmChartConfig`를 두어 실제 공인 IP가 `X-Forwarded-For`로 전달되게 유지합니다:
+  ```yaml
+  apiVersion: helm.cattle.io/v1
+  kind: HelmChartConfig
+  metadata:
+    name: traefik
+    namespace: kube-system
+  spec:
+    valuesContent: |-
+      service:
+        spec:
+          externalTrafficPolicy: Local
+  ```
 
 ### 인증서(이 레포에 없음)
 인증서는 비밀 정보라 이 레포에 두지 않고 **홈서버에서** 관리합니다.
