@@ -87,13 +87,19 @@ spec:
                   name: backend-storage
                   key: SUPABASE_SERVICE_ROLE_KEY
                   optional: true
-            # 카카오톡 공유 웹훅(Authorization: KakaoAK) 검증용 어드민 키(backend-kakao 시크릿).
-            # 미설정 시에도 서버·/health는 뜨지만 /api/webhooks/kakao-share 호출 시 503으로 fail-closed 된다.
+            # 카카오톡 공유 웹훅(Authorization: KakaoAK) · 카카오 로컬 장소 검색용 시크릿(backend-kakao).
+            # 미설정 시에도 서버·/health는 뜨지만 /api/webhooks/kakao-share · /api/places/search 호출 시 503으로 fail-closed 된다.
             - name: KAKAO_ADMIN_KEY
               valueFrom:
                 secretKeyRef:
                   name: backend-kakao
                   key: KAKAO_ADMIN_KEY
+                  optional: true
+            - name: KAKAO_REST_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: backend-kakao
+                  key: KAKAO_REST_API_KEY
                   optional: true
           resources:
             requests:
