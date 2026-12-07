@@ -75,6 +75,18 @@ spec:
                   name: backend-auth
                   key: SWAGGER_PASSWORD
                   optional: true
+            # 프로필 이미지 업로드용 Supabase Storage 설정(backend-storage 시크릿).
+            # 미설정 시에도 서버·/health는 뜨지만 /api/uploads/profile-photo 호출 시 503으로 fail-closed 된다.
+            - name: SUPABASE_URL
+              value: "https://yiuhwvartiqlgtsuidag.supabase.co"
+            - name: SUPABASE_STORAGE_BUCKET
+              value: "profile-photos"
+            - name: SUPABASE_SERVICE_ROLE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: backend-storage
+                  key: SUPABASE_SERVICE_ROLE_KEY
+                  optional: true
           resources:
             requests:
               cpu: 50m
