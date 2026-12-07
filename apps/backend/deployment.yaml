@@ -54,6 +54,9 @@ spec:
                   optional: true
             # PIN 해시 pepper · Swagger Basic Auth 시크릿(backend-auth).
             # 미설정 시에도 서버·/health는 뜨지만 PIN/Swagger 엔드포인트는 503으로 fail-closed 된다.
+            # 프론트 개발 기간 중 Swagger(/api/docs)를 비번 없이 열어 두기 위해 SWAGGER_PUBLIC=true를 사용한다(출시 전 제거).
+            - name: SWAGGER_PUBLIC
+              value: "true"
             - name: PIN_PEPPER
               valueFrom:
                 secretKeyRef:
