@@ -16,7 +16,6 @@ rules:
   - apiGroups: [""]
     resources:
       - nodes
-      - nodes/proxy
       - services
       - endpoints
       - pods
@@ -139,6 +138,12 @@ spec:
               port: 9080
             initialDelaySeconds: 10
             periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /ready
+              port: 9080
+            initialDelaySeconds: 30
+            periodSeconds: 20
           # 호스트 /var/log/pods 디렉터리가 root(0:0, 0750) 소유이므로 root로 읽기 전용 마운트한다.
           securityContext:
             runAsUser: 0

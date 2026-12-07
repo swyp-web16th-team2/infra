@@ -23,8 +23,8 @@ data:
       - name: default
         orgId: 1
         type: file
-        disableDeletion: false
-        editable: true
+        disableDeletion: true
+        editable: false
         options:
           path: /etc/grafana/provisioning/dashboards
   swyp-logs.json: |
@@ -35,7 +35,7 @@ data:
       "timezone": "Asia/Seoul",
       "schemaVersion": 39,
       "version": 1,
-      "refresh": "10s",
+      "refresh": "30s",
       "time": { "from": "now-1h", "to": "now" },
       "panels": [
         {
@@ -54,6 +54,7 @@ data:
           "targets": [
             {
               "refId": "A",
+              "maxLines": 500,
               "expr": "{namespace=\"backend\", app=\"backend\"}"
             }
           ]
@@ -61,7 +62,7 @@ data:
         {
           "id": 2,
           "type": "logs",
-          "title": "Traefik Ingress 로그 (kube-system)",
+          "title": "Traefik 로그 (kube-system)",
           "gridPos": { "h": 10, "w": 12, "x": 0, "y": 14 },
           "datasource": { "type": "loki", "uid": "loki" },
           "options": {
@@ -74,6 +75,7 @@ data:
           "targets": [
             {
               "refId": "A",
+              "maxLines": 500,
               "expr": "{namespace=\"kube-system\", app=\"traefik\"}"
             }
           ]
@@ -94,6 +96,7 @@ data:
           "targets": [
             {
               "refId": "A",
+              "maxLines": 500,
               "expr": "{namespace=~\"argocd|backend\", app!=\"backend\"}"
             }
           ]
@@ -107,6 +110,8 @@ metadata:
   name: grafana-data
   labels:
     app: grafana
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
 spec:
   accessModes:
     - ReadWriteOnce
@@ -155,6 +160,10 @@ spec:
               value: "false"
             - name: GF_AUTH_ANONYMOUS_ENABLED
               value: "false"
+            - name: GF_SECURITY_COOKIE_SECURE
+              value: "true"
+            - name: GF_SECURITY_STRICT_TRANSPORT_SECURITY
+              value: "true"
             - name: GF_ANALYTICS_REPORTING_ENABLED
               value: "false"
             - name: GF_ANALYTICS_CHECK_FOR_UPDATES

@@ -52,7 +52,7 @@ data:
       retention_period: 336h
       allow_structured_metadata: true
       reject_old_samples: true
-      reject_old_samples_max_age: 168h
+      reject_old_samples_max_age: 336h
 
     analytics:
       reporting_enabled: false
@@ -63,6 +63,8 @@ metadata:
   name: loki-data
   labels:
     app: loki
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
 spec:
   accessModes:
     - ReadWriteOnce
@@ -109,10 +111,10 @@ spec:
           resources:
             requests:
               cpu: 50m
-              memory: 128Mi
+              memory: 192Mi
             limits:
-              cpu: 300m
-              memory: 512Mi
+              cpu: 500m
+              memory: 768Mi
           readinessProbe:
             httpGet:
               path: /ready
@@ -162,3 +164,26 @@ spec:
     - name: http
       port: 3100
       targetPort: 3100
+---
+# Loki에는 인증이 없으므로 monitoring 네임스페이스의 Promtail과 Grafana 파드에서만 3100 포트로 접근하게 제한한다.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: loki-from-monitoring
+spec:
+  podSelector:
+    matchLabels:
+      app: loki
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: promtail
+        - podSelector:
+            matchLabels:
+              app: grafana
+      ports:
+        - protocol: TCP
+          port: 3100

@@ -29,8 +29,10 @@
 ## 로그 모니터링 (Grafana + Loki)
 
 - 접속 주소: `https://swyp16th.duckdns.org/grafana` (회원가입·익명 접속 비활성, 로그인 필수)
-- 수집 대상: `backend`, `argocd`, `kube-system`(Traefik) 파드 로그를 Promtail이 수집해 Loki(`local-path` 10Gi PVC, 14일 보관)에 저장합니다.
-- **관리자 시크릿(`grafana-admin`, 홈서버에서 직접 생성)**: 비밀이라 이 레포에 두지 않습니다. 시크릿이 없으면 Grafana 파드는 기동되지 않습니다.
+- 수집 대상: `backend`, `argocd`, `kube-system`(Traefik 컨트롤러/오류 로그) 파드 로그를 Promtail이 수집해 Loki(`local-path` 10Gi PVC, 14일 보관)에 저장합니다.
+  - Promtail(`grafana/promtail:3.6.11`)은 `NetworkPolicy`로 보호되는 내부 통신에만 쓰이며, 추후 교체 시 Grafana Alloy로 전환할 수 있습니다.
+  - ConfigMap(`loki-config`, `promtail-config`, `grafana-provisioning`)을 수정한 뒤에는 파드가 자동 재시작되지 않으므로 `sudo k3s kubectl -n monitoring rollout restart deploy/loki deploy/grafana ds/promtail`을 실행해야 반영됩니다.
+- **관리자 시크릿(`grafana-admin`, 홈서버에서 직접 생성)**: 비밀이라 이 레포에 두지 않습니다. 시크릿이 없으면 Grafana 파드는 기동되지 않습니다. 최초 기동 후 비밀번호를 바꿀 때는 시크릿 수정만으로 DB가 바뀌지 않으므로 파드 안에서 `grafana cli admin reset-admin-password` 또는 Grafana UI에서 변경하세요.
   ```bash
   # 홈서버에서(bash). 비밀번호는 명령 인자가 아니라 파일 디스크립터로 넘겨 프로세스 목록에 남지 않게 합니다.
   set -euo pipefail
