@@ -1,5 +1,5 @@
-# 외부 주소 https://swyp16th.duckdns.org 를 backend 서비스로 연결한다.
-# k3s에 내장된 Traefik이 받는다. 인증서는 홈서버에서 갱신해 backend-tls 시크릿으로 넣는다(README 참고).
+# 외부 주소 https://swyp16th.duckdns.org 와 https://api.moit.seoul.kr 를 backend 서비스로 연결한다.
+# k3s에 내장된 Traefik이 받는다. 인증서는 홈서버에서 갱신해 backend-tls(duckdns)·backend-tls-moit(moit) 시크릿으로 넣는다(README 참고).
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -12,8 +12,21 @@ spec:
     - hosts:
         - swyp16th.duckdns.org
       secretName: backend-tls
+    - hosts:
+        - api.moit.seoul.kr
+      secretName: backend-tls-moit
   rules:
     - host: swyp16th.duckdns.org
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: backend
+                port:
+                  name: http
+    - host: api.moit.seoul.kr
       http:
         paths:
           - path: /
