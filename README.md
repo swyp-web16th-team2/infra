@@ -15,8 +15,10 @@
 
 `https://swyp16th.duckdns.org` → 공유기(443) → 홈서버 k3s의 Traefik(k3s 내장 Ingress 컨트롤러) → `apps/backend/ingress.yaml` → backend 서비스.
 
+`https://api.moit.seoul.kr`도 같은 backend 서비스로 연결됩니다. 프론트(`https://moit.seoul.kr`)와 같은 사이트(same-site)라서 세션 쿠키를 `SameSite=Lax`로 쓸 수 있는 주소입니다. 가비아 DNS에서 `api` CNAME이 `swyp16th.duckdns.org`를 가리킵니다.
+
 - **https만 열려 있습니다.** 공유기에서 80 포트는 열지 않았으므로 `http://` 주소는 밖에서 접속되지 않습니다. 의도한 상태입니다.
-- 도메인은 DuckDNS(`swyp16th.duckdns.org`)로, 홈서버의 공인 IP를 가리킵니다.
+- 도메인은 DuckDNS(`swyp16th.duckdns.org`)로, 홈서버의 공인 IP를 가리킵니다. `api.moit.seoul.kr`은 DuckDNS 주소를 CNAME으로 따라가므로 공인 IP가 바뀌어도 따로 고칠 것이 없습니다.
 - k3s는 Traefik과 servicelb(80·443을 노드에 연결)를 켠 상태로 돌아야 합니다. k3s를 다시 설치할 때 `--disable=traefik`, `--disable=servicelb`를 넣지 마세요.
 - **실제 클라이언트 IP 보존(`externalTrafficPolicy: Local`, 이 레포 밖 홈서버 설정)**: 기본 k3s `traefik` Service는 `externalTrafficPolicy: Cluster`로 동작해 `svclb` SNAT 과정에서 모든 외부 IP가 사설 대역(`10.42.x.x`)으로 바뀌어 백엔드 레이트 리밋이 전체 합산으로 걸릴 수 있습니다. 홈서버 재설치 시 `/var/lib/rancher/k3s/server/manifests/traefik-config.yaml`에 아래 `HelmChartConfig`를 두어 실제 공인 IP가 `X-Forwarded-For`로 전달되게 유지합니다:
   ```yaml
@@ -35,8 +37,12 @@
 ### 인증서(이 레포에 없음)
 인증서는 비밀 정보라 이 레포에 두지 않고 **홈서버에서** 관리합니다.
 - `acme.sh`가 DuckDNS DNS 확인 방식으로 Let's Encrypt 인증서를 받습니다. 포트를 쓰지 않습니다.
-- systemd 타이머 `home-server-cert-renew`가 매일 확인하고, 만료 30일 전에 갱신합니다.
-- 갱신되면 `/usr/local/sbin/sync-backend-tls-secret`이 인증서를 `backend` 네임스페이스의 `backend-tls` 시크릿과 `monitoring` 네임스페이스의 `monitoring-tls` 시크릿으로 넣고, 각 Ingress가 그것을 씁니다.
+- 인증서는 두 개입니다.
+  - `swyp16th.duckdns.org`: `/etc/ssl/home-server` → `backend-tls`(backend), `monitoring-tls`(monitoring) 시크릿
+  - `api.moit.seoul.kr`: `/etc/ssl/moit-api` → `backend-tls-moit`(backend) 시크릿. 가비아 DNS의 `_acme-challenge.api` CNAME이 `_acme-challenge.swyp16th.duckdns.org.`를 가리켜서, acme.sh 별칭 모드(`--challenge-alias swyp16th.duckdns.org`)로 DuckDNS TXT만 바꿔 발급·갱신합니다. 이 CNAME을 지우면 갱신이 실패합니다.
+- systemd 타이머 `home-server-cert-renew`가 매일 `/usr/local/sbin/renew-duckdns-cert`를 실행해 두 인증서를 차례로 확인하고, 만료 30일 전에 갱신합니다. DuckDNS TXT는 값 하나만 담으므로 동시에 갱신하지 않습니다.
+- 갱신되면 `/usr/local/sbin/sync-backend-tls-secret`이 위 시크릿들을 다시 넣고, 각 Ingress가 그것을 씁니다.
+- DuckDNS 토큰 파일(`/etc/acme.sh/duckdns-token`), 갱신·동기화 스크립트, systemd 타이머는 홈서버에만 있고 이 레포에는 없습니다. `api.moit.seoul.kr` 인증서는 2026-12-08에 `--challenge-alias swyp16th.duckdns.org --server letsencrypt`로 처음 발급했고, 이후 갱신은 acme.sh가 저장한 설정으로 위 타이머가 처리합니다.
 - 수동 갱신: 홈서버에서 `sudo CERT_RENEW_FORCE=1 /usr/local/sbin/renew-duckdns-cert`.
 
 ## 로그 모니터링 (Grafana + Loki)
