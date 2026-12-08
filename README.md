@@ -15,7 +15,7 @@
 
 `https://swyp16th.duckdns.org` → 공유기(443) → 홈서버 k3s의 Traefik(k3s 내장 Ingress 컨트롤러) → `apps/backend/ingress.yaml` → backend 서비스.
 
-`https://api.moit.seoul.kr`도 같은 backend 서비스로 연결됩니다. 프론트(`https://moit.seoul.kr`)와 같은 사이트(same-site)라서 세션 쿠키를 `SameSite=Lax`로 쓸 수 있는 주소입니다. 가비아 DNS에서 `api` CNAME이 `swyp16th.duckdns.org`를 가리킵니다.
+`https://api.moit.seoul.kr`도 같은 backend 서비스로 연결됩니다. 프론트(`https://moit.seoul.kr`)와 같은 사이트(same-site)라서 세션 쿠키를 `SameSite=Lax`로 씁니다(`deployment.yaml`의 `SESSION_COOKIE_SAME_SITE`). 그래서 다른 사이트(github.io 배포본, `swyp16th.duckdns.org`를 직접 부르는 화면)에서는 로그인 쿠키가 오가지 않습니다. 가비아 DNS에서 `api` CNAME이 `swyp16th.duckdns.org`를 가리킵니다.
 
 - **https만 열려 있습니다.** 공유기에서 80 포트는 열지 않았으므로 `http://` 주소는 밖에서 접속되지 않습니다. 의도한 상태입니다.
 - 도메인은 DuckDNS(`swyp16th.duckdns.org`)로, 홈서버의 공인 IP를 가리킵니다. `api.moit.seoul.kr`은 DuckDNS 주소를 CNAME으로 따라가므로 공인 IP가 바뀌어도 따로 고칠 것이 없습니다.
