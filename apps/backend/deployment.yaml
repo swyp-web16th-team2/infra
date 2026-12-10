@@ -22,13 +22,30 @@ spec:
       securityContext:
         seccompProfile:
           type: RuntimeDefault
+      volumes:
+        - name: recommendation-catalog
+          hostPath:
+            path: /srv/moit/recommendation/seoul-catalog
+            type: Directory
       containers:
         - name: backend
           # 태그는 backend 레포 main의 커밋 SHA. 새 버전을 배포하려면 이 줄을 바꾼다.
           image: ghcr.io/swyp-web16th-team2/backend:725e5da625ec0670ab72b00d851c9e1851d56bf1
           ports:
             - containerPort: 3000
+          volumeMounts:
+            - name: recommendation-catalog
+              mountPath: /data/recommendation-catalog
+              readOnly: true
           env:
+            - name: SPACE_RECOMMENDATION_CATALOG_PATH
+              value: /data/recommendation-catalog
+            - name: GEMINI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: backend-recommendation
+                  key: GEMINI_API_KEY
+                  optional: true
             - name: PORT
               value: "3000"
             # V8 힙 상한을 컨테이너 메모리 한도(512Mi)보다 낮게 두어 OOMKilled 전에 GC가 돌게 한다.
