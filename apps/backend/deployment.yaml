@@ -25,7 +25,7 @@ spec:
       containers:
         - name: backend
           # 태그는 backend 레포 main의 커밋 SHA. 새 버전을 배포하려면 이 줄을 바꾼다.
-          image: ghcr.io/swyp-web16th-team2/backend:444b776a7c1968635e4f955c647114ee2720129e
+          image: ghcr.io/swyp-web16th-team2/backend:6bbba455cdbc30bfab88a7921931b123cf2e5a85
           ports:
             - containerPort: 3000
           env:
