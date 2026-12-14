@@ -103,6 +103,87 @@ data:
         }
       ]
     }
+  alerting.yaml: |
+    apiVersion: 1
+    groups:
+      - orgId: 1
+        name: swyp-backend-errors
+        folder: SWYP 알림
+        interval: 1m
+        rules:
+          - uid: backend-error-or-5xx
+            title: 백엔드 ERROR · 5xx 오류 발생
+            condition: C
+            data:
+              - refId: A
+                relativeTimeRange:
+                  from: 120
+                  to: 0
+                datasourceUid: loki
+                model:
+                  refId: A
+                  queryType: range
+                  expr: 'sum(count_over_time({namespace="backend", app="backend"} |~ "ERROR|-> 5[0-9]{2}" [1m]))'
+              - refId: B
+                relativeTimeRange:
+                  from: 120
+                  to: 0
+                datasourceUid: __expr__
+                model:
+                  refId: B
+                  type: reduce
+                  expression: A
+                  reducer: max
+                  settings:
+                    mode: dropNN
+              - refId: C
+                relativeTimeRange:
+                  from: 120
+                  to: 0
+                datasourceUid: __expr__
+                model:
+                  refId: C
+                  type: threshold
+                  expression: B
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params: [0]
+                      operator:
+                        type: and
+                      query:
+                        params: [C]
+                      reducer:
+                        type: last
+                        params: []
+                      type: query
+            noDataState: OK
+            execErrState: Error
+            for: 0s
+            annotations:
+              summary: "백엔드 ERROR 또는 5xx 오류가 {{ $values.B.Value }}건 발생했습니다."
+              description: "Loki 로그 확인: https://swyp16th.duckdns.org/grafana"
+            labels:
+              severity: critical
+              service: backend
+    contactPoints:
+      - orgId: 1
+        name: discord-errors
+        receivers:
+          - uid: discord-errors
+            type: discord
+            disableResolveMessage: true
+            settings:
+              url: "${DISCORD_ERROR_WEBHOOK_URL}"
+              use_discord_username: false
+    policies:
+      - orgId: 1
+        receiver: discord-errors
+        group_by:
+          - alertname
+        group_wait: 10s
+        group_interval: 1m
+        repeat_interval: 15m
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -182,6 +263,12 @@ spec:
                 secretKeyRef:
                   name: grafana-admin
                   key: ADMIN_PASSWORD
+            - name: DISCORD_ERROR_WEBHOOK_URL
+              valueFrom:
+                secretKeyRef:
+                  name: grafana-discord
+                  key: DISCORD_ERROR_WEBHOOK_URL
+                  optional: true
           resources:
             requests:
               cpu: 50m
@@ -218,6 +305,10 @@ spec:
             - name: provisioning
               mountPath: /etc/grafana/provisioning/dashboards/swyp-logs.json
               subPath: swyp-logs.json
+              readOnly: true
+            - name: provisioning
+              mountPath: /etc/grafana/provisioning/alerting/alerting.yaml
+              subPath: alerting.yaml
               readOnly: true
             - name: data
               mountPath: /var/lib/grafana
