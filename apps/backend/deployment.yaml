@@ -131,6 +131,14 @@ spec:
                   name: backend-kakao
                   key: KAKAO_REST_API_KEY
                   optional: true
+            # 서울 열린데이터광장 인증키(지도 탭 도로통제 AccInfo·혼잡도 도시데이터 공용, backend-seoul 시크릿).
+            # 미설정 시에도 서버·/health는 뜨지만 도로통제 수집을 건너뛰고 혼잡도·도로통제 조회 시 오류가 발생한다.
+            - name: SEOUL_OPENAPI_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: backend-seoul
+                  key: SEOUL_OPENAPI_KEY
+                  optional: true
           resources:
             requests:
               cpu: 50m
