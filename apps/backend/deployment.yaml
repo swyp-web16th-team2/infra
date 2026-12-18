@@ -139,6 +139,14 @@ spec:
                   name: backend-seoul
                   key: SEOUL_OPENAPI_KEY
                   optional: true
+            # 오류 제보 Discord 웹훅 URL(backend-bug-report 시크릿).
+            # 미설정 시에도 서버·/health는 뜨고 DB 저장은 정상 동작하며 웹훅 알림만 생략된다.
+            - name: DISCORD_BUG_REPORT_WEBHOOK_URL
+              valueFrom:
+                secretKeyRef:
+                  name: backend-bug-report
+                  key: DISCORD_BUG_REPORT_WEBHOOK_URL
+                  optional: true
           resources:
             requests:
               cpu: 50m
