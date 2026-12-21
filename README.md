@@ -45,6 +45,14 @@
 - DuckDNS 토큰 파일(`/etc/acme.sh/duckdns-token`), 갱신·동기화 스크립트, systemd 타이머는 홈서버에만 있고 이 레포에는 없습니다. `api.moit.seoul.kr` 인증서는 2026-12-08에 `--challenge-alias swyp16th.duckdns.org --server letsencrypt`로 처음 발급했고, 이후 갱신은 acme.sh가 저장한 설정으로 위 타이머가 처리합니다.
 - 수동 갱신: 홈서버에서 `sudo CERT_RENEW_FORCE=1 /usr/local/sbin/renew-duckdns-cert`.
 
+## 외부 헬스 체크 알림
+
+GitHub Actions의 `External health monitor`가 외부에서 5분마다 `/health`를 확인합니다. 한 실행에서 3회 연속 실패하면 Discord로 알리며, 장애가 계속되면 다음 실행에서도 알립니다. 예약 실행은 지연되거나 누락될 수 있고, 공개 저장소에 60일간 활동이 없으면 자동 중지될 수 있습니다.
+
+- 저장소 Settings > Secrets and variables > Actions에 `DISCORD_HEALTH_WEBHOOK`을 등록합니다. 웹훅 주소는 비밀이므로 코드나 문서에 적지 않습니다.
+- Actions > External health monitor > Run workflow에서 `test_notification`을 켜면 정상일 때 실제 장애가 아닌 테스트 알림을 보냅니다. 헬스 체크가 실패하면 테스트 대신 장애 알림을 보냅니다.
+- 감시 실행이나 Discord 전송 자체가 실패하면 GitHub Actions 실행도 실패합니다. 이때 Discord 알림이 도착한다고 보장할 수 없습니다.
+
 ## 로그 모니터링 (Grafana + Loki)
 
 - 접속 주소: `https://swyp16th.duckdns.org/grafana` (회원가입·익명 접속 비활성, 로그인 필수)
