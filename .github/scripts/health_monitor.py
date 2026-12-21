@@ -26,7 +26,7 @@ def notify(webhook, message):
     request = urllib.request.Request(
         webhook,
         data=json.dumps({'content': message}).encode(),
-        headers={'Content-Type': 'application/json'},
+        headers={'Content-Type': 'application/json', 'User-Agent': 'SWYP-Health-Monitor/1.0'},
         method='POST',
     )
     try:

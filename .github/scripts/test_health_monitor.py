@@ -6,6 +6,17 @@ import health_monitor as monitor
 
 
 class HealthMonitorTest(unittest.TestCase):
+    def test_discord_request_has_user_agent(self):
+        class Response:
+            status = 204
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                pass
+        with patch.object(monitor.urllib.request, 'urlopen', return_value=Response()) as urlopen:
+            self.assertTrue(monitor.notify('https://example.test/hook', 'test'))
+            self.assertEqual(urlopen.call_args.args[0].get_header('User-agent'), 'SWYP-Health-Monitor/1.0')
+
     def test_healthy_response(self):
         class Response(io.BytesIO):
             status = 200
