@@ -123,7 +123,7 @@ data:
                 model:
                   refId: A
                   queryType: range
-                  expr: 'sum by (source, detail) (count_over_time({namespace="backend", app="backend"} | decolorize |~ `ERROR|-> 5[0-9]{2}` | regexp `^(?:.*ERROR\s+\[(?P<context>[^\]]+)\]\s+(?P<err_msg>.{1,180})|(?P<raw_msg>.{1,180}))` | label_format source=`{{ if .context }}{{ .context }}{{ else }}backend{{ end }}`, detail=`{{ if .err_msg }}{{ .err_msg }}{{ else }}{{ .raw_msg }}{{ end }}` [1m]))'
+                  expr: 'sum by (source, detail) (count_over_time({namespace="backend", app="backend"} | decolorize |~ `ERROR|-> 5[0-9]{2}` | regexp `^(?:.*ERROR\s+\[(?P<context>[^\]]+)\]\s+(?P<err_msg>.{1,180})|(?P<raw_msg>.{1,180}))` | label_format source=`{{ if .context }}{{ .context }}{{ else }}backend{{ end }}`, detail=`{{ regexReplaceAll "\\(재시도 포함 [0-9]+주기 연속\\)" (default .raw_msg .err_msg) "" }}` [15m]))'
               - refId: B
                 relativeTimeRange:
                   from: 120
@@ -161,7 +161,7 @@ data:
             execErrState: Error
             for: 0s
             annotations:
-              summary: "[{{ $labels.source }}] {{ $labels.detail }} ({{ $values.B.Value }}건)"
+              summary: "[{{ $labels.source }}] {{ $labels.detail }} (최근 15분 {{ $values.B.Value }}건)"
               description: "로그 확인: https://swyp16th.duckdns.org/grafana/d/swyp-logs?from=now-1h&to=now"
             labels:
               severity: critical
@@ -200,7 +200,7 @@ data:
           - alertname
         group_wait: 10s
         group_interval: 1m
-        repeat_interval: 15m
+        repeat_interval: 1h
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -236,7 +236,7 @@ spec:
       labels:
         app: grafana
       annotations:
-        swyp.io/alerting-revision: "2026-12-22-log-detail"
+        swyp.io/alerting-revision: "2026-12-22-dedup-1h"
     spec:
       automountServiceAccountToken: false
       securityContext:
